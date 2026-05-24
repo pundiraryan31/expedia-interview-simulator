@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IGT × Expedia Interview Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a; --surface:#111827; --surface2:#1a2235; --border:#1e2d45;
+  --accent:#00c2ff; --accent2:#ff6b35; --accent3:#7c3aed;
+  --green:#10b981; --red:#ef4444; --yellow:#f59e0b;
+  --text:#e2e8f0; --muted:#64748b; --card:#131c2e;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,194,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+.screen{display:none;position:relative;z-index:1;}
+.screen.active{display:block;}
+
+/* LANDING */
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;}
+.brand-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(0,194,255,.08);border:1px solid rgba(0,194,255,.2);border-radius:100px;padding:.4rem 1rem;font-size:.75rem;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:.1em;margin-bottom:2rem;animation:fadeDown .6s ease;}
+.brand-badge::before{content:'●';font-size:.5rem;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideRight{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+@keyframes ripple{0%{transform:scale(.8);opacity:1}100%{transform:scale(2.5);opacity:0}}
+@keyframes waveBar{0%,100%{height:4px}50%{height:20px}}
+@keyframes dotBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+h1.hero-title{font-family:'Syne',sans-serif;font-size:clamp(2.5rem,6vw,5rem);font-weight:800;line-height:1.05;animation:fadeUp .7s ease .1s both;margin-bottom:.5rem;}
+h1.hero-title .highlight{background:linear-gradient(135deg,var(--accent),#0080ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+h1.hero-title .highlight2{background:linear-gradient(135deg,var(--accent2),#ff4500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-sub{font-size:1.1rem;color:var(--muted);max-width:560px;margin:1.2rem auto 2.5rem;line-height:1.7;animation:fadeUp .7s ease .2s both;}
+.rounds-preview{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;margin-bottom:3rem;animation:fadeUp .7s ease .3s both;}
+.round-chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .9rem;font-size:.78rem;font-family:'DM Mono',monospace;color:var(--muted);display:flex;align-items:center;gap:.5rem;}
+.round-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0066cc);color:white;border:none;border-radius:12px;padding:1rem 2.5rem;font-size:1rem;font-family:'Syne',sans-serif;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.02em;animation:fadeUp .7s ease .4s both;position:relative;overflow:hidden;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,194,255,.3);}
+.stats-row{display:flex;gap:2.5rem;margin-top:3rem;animation:fadeUp .7s ease .5s both;}
+.stat{text-align:center;}
+.stat-num{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent);}
+.stat-label{font-size:.75rem;color:var(--muted);margin-top:.2rem;}
+
+/* INTERVIEW */
+#interview{min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(10px);}
+.topbar-left{display:flex;align-items:center;gap:1rem;}
+.logo-mark{font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;color:var(--accent);}
+.progress-pills{display:flex;gap:.4rem;align-items:center;}
+.pill{height:4px;width:32px;border-radius:4px;background:var(--border);transition:background .3s;}
+.pill.done{background:var(--green);}
+.pill.active{background:var(--accent);}
+.round-label{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--accent);background:rgba(0,194,255,.08);border:1px solid rgba(0,194,255,.2);padding:.25rem .6rem;border-radius:6px;}
+
+.interview-body{flex:1;display:grid;grid-template-columns:1fr 340px;gap:0;max-height:calc(100vh - 57px);}
+.chat-panel{display:flex;flex-direction:column;border-right:1px solid var(--border);}
+.chat-messages{flex:1;overflow-y:auto;padding:1.5rem;scroll-behavior:smooth;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* MESSAGES */
+.msg{display:flex;gap:.75rem;margin-bottom:1.5rem;animation:slideRight .3s ease;}
+.msg.user{flex-direction:row-reverse;}
+.avatar{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;font-weight:600;}
+.avatar.ai{background:linear-gradient(135deg,var(--accent3),var(--accent));color:white;font-family:'Syne',sans-serif;}
+.avatar.user-av{background:linear-gradient(135deg,var(--accent2),#e55);color:white;font-family:'Syne',sans-serif;}
+.bubble{max-width:75%;padding:.9rem 1.1rem;border-radius:14px;font-size:.88rem;line-height:1.7;}
+.msg.ai .bubble{background:var(--card);border:1px solid var(--border);border-top-left-radius:4px;}
+.msg.user .bubble{background:linear-gradient(135deg,rgba(0,194,255,.15),rgba(0,102,255,.1));border:1px solid rgba(0,194,255,.25);border-top-right-radius:4px;}
+
+.voice-badge{display:inline-flex;align-items:center;gap:.35rem;background:rgba(0,194,255,.1);border:1px solid rgba(0,194,255,.2);border-radius:6px;padding:.2rem .55rem;font-size:.68rem;font-family:'DM Mono',monospace;color:var(--accent);margin-bottom:.4rem;}
+
+/* ===== QUESTION FORMAT BOXES ===== */
+.q-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:1.2rem;margin-bottom:1rem;}
+.q-box.read-aloud{border-color:rgba(0,194,255,.4);background:rgba(0,194,255,.04);}
+.q-box.repeat-sentence{border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.04);}
+.q-box.roleplay{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.04);}
+.q-box.typing-passage{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.04);}
+.q-box.email-scenario{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.04);}
+.q-box-header{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;}
+.q-box-tag{font-size:.65rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;padding:.2rem .6rem;border-radius:6px;}
+.q-box.read-aloud .q-box-tag{background:rgba(0,194,255,.15);color:var(--accent);}
+.q-box.repeat-sentence .q-box-tag{background:rgba(124,58,237,.15);color:var(--accent3);}
+.q-box.roleplay .q-box-tag{background:rgba(239,68,68,.15);color:var(--red);}
+.q-box.typing-passage .q-box-tag{background:rgba(245,158,11,.15);color:var(--yellow);}
+.q-box.email-scenario .q-box-tag{background:rgba(16,185,129,.15);color:var(--green);}
+.q-box-passage{font-size:.92rem;line-height:1.75;color:var(--text);font-style:italic;}
+.q-box-instruction{font-size:.75rem;color:var(--muted);margin-top:.5rem;display:flex;align-items:center;gap:.4rem;}
+
+/* VOICE REQUIRED BANNER */
+.voice-required-banner{background:linear-gradient(135deg,rgba(0,194,255,.1),rgba(124,58,237,.08));border:1.5px solid rgba(0,194,255,.3);border-radius:12px;padding:.85rem 1.1rem;display:flex;align-items:center;gap:.85rem;margin-bottom:.75rem;}
+.vrb-icon{font-size:1.5rem;flex-shrink:0;}
+.vrb-text{font-size:.8rem;color:var(--text);line-height:1.5;}
+.vrb-text strong{color:var(--accent);}
+
+/* FEEDBACK CARD */
+.feedback-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-top:.75rem;font-size:.82rem;animation:fadeIn .4s ease;}
+.feedback-card .fb-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem;}
+.score-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem;}
+.score-badge{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--green);}
+.score-badge.mid{color:var(--yellow);}
+.score-badge.low{color:var(--red);}
+.score-bar-wrap{flex:1;height:6px;background:var(--border);border-radius:4px;overflow:hidden;}
+.score-bar{height:100%;border-radius:4px;transition:width .8s ease;}
+.fb-section{margin-bottom:.6rem;}
+.fb-section-title{font-size:.72rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.25rem;}
+.fb-section-content{color:var(--text);font-size:.82rem;line-height:1.6;}
+.improved-answer{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:.75rem;margin-top:.5rem;font-style:italic;color:#a7f3d0;font-size:.82rem;line-height:1.6;}
+
+/* VOICE ANALYSIS CARD */
+.voice-analysis{background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(0,194,255,.05));border:1px solid rgba(124,58,237,.25);border-radius:10px;padding:.85rem;margin-top:.6rem;}
+.va-title{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent3);margin-bottom:.65rem;display:flex;align-items:center;gap:.4rem;}
+.va-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+.va-item{background:var(--card);border-radius:8px;padding:.55rem .7rem;}
+.va-item-label{font-size:.65rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.2rem;}
+.va-item-val{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;}
+.va-good{color:var(--green);}
+.va-warn{color:var(--yellow);}
+.va-bad{color:var(--red);}
+.filler-list{font-size:.72rem;font-family:'DM Mono',monospace;color:var(--red);margin-top:.3rem;}
+
+/* ===== BIG MIC BUTTON AREA ===== */
+.voice-input-area{padding:1.25rem 1.5rem;border-top:1px solid var(--border);background:var(--surface);}
+.voice-center{display:flex;flex-direction:column;align-items:center;gap:.75rem;}
+
+/* Big Mic Button */
+.big-mic-btn{width:80px;height:80px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .25s;position:relative;background:linear-gradient(135deg,var(--accent3),var(--accent));box-shadow:0 8px 32px rgba(0,194,255,.3);}
+.big-mic-btn:hover{transform:scale(1.06);box-shadow:0 12px 40px rgba(0,194,255,.45);}
+.big-mic-btn.recording{background:linear-gradient(135deg,#dc2626,#b91c1c);box-shadow:0 8px 32px rgba(239,68,68,.5);animation:micPulse 1s infinite;}
+.big-mic-btn.recording::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--red);animation:ripple 1s infinite;}
+@keyframes micPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.big-mic-btn svg{width:32px;height:32px;color:white;}
+
+.mic-state-label{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--muted);letter-spacing:.05em;}
+.mic-state-label.listening{color:var(--red);animation:pulse 1s infinite;}
+.mic-state-label.ready{color:var(--accent);}
+
+/* Recording waveform */
+.rec-waveform{display:flex;align-items:center;gap:3px;height:28px;}
+.wave-bar{width:4px;background:var(--red);border-radius:2px;opacity:.7;}
+.wave-bar:nth-child(1){animation:waveBar .7s ease-in-out infinite;}
+.wave-bar:nth-child(2){animation:waveBar .7s ease-in-out .1s infinite;}
+.wave-bar:nth-child(3){animation:waveBar .7s ease-in-out .2s infinite;}
+.wave-bar:nth-child(4){animation:waveBar .7s ease-in-out .3s infinite;}
+.wave-bar:nth-child(5){animation:waveBar .7s ease-in-out .15s infinite;}
+.wave-bar:nth-child(6){animation:waveBar .7s ease-in-out .05s infinite;}
+.wave-bar:nth-child(7){animation:waveBar .7s ease-in-out .25s infinite;}
+.rec-waveform{display:none;}
+.recording-active .rec-waveform{display:flex;}
+
+/* Timer */
+.rec-timer-label{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--red);display:none;}
+.recording-active .rec-timer-label{display:block;}
+
+/* Live transcript */
+.live-transcript{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;font-size:.82rem;min-height:48px;color:var(--muted);font-style:italic;line-height:1.6;display:none;}
+.live-transcript.visible{display:block;}
+.interim-text{opacity:.5;}
+
+/* Text fallback row */
+.text-fallback-row{display:flex;gap:.6rem;width:100%;align-items:flex-end;}
+.text-fallback-row textarea{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.85rem;padding:.7rem .9rem;resize:none;outline:none;line-height:1.5;max-height:100px;transition:border-color .2s;}
+.text-fallback-row textarea:focus{border-color:var(--accent);}
+.send-btn-small{flex-shrink:0;width:40px;height:40px;background:linear-gradient(135deg,var(--accent),#0066cc);border:none;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:white;}
+.send-btn-small:hover{transform:scale(1.05);}
+.send-btn-small:disabled{opacity:.4;cursor:not-allowed;}
+.send-btn-small svg{width:15px;height:15px;}
+
+/* Text mode toggle */
+.mode-toggle{font-size:.7rem;color:var(--muted);cursor:pointer;border:none;background:none;font-family:'DM Mono',monospace;padding:.2rem .5rem;border-radius:6px;transition:all .2s;text-decoration:underline;}
+.mode-toggle:hover{color:var(--accent);}
+
+/* No mic banner */
+.no-mic-banner{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:.65rem .9rem;font-size:.75rem;color:var(--yellow);display:none;width:100%;text-align:center;}
+
+/* QUICK ACTIONS */
+.quick-actions{padding:.5rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:.5rem;flex-wrap:wrap;background:var(--surface);}
+.qa-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.3rem .65rem;font-size:.72rem;color:var(--muted);cursor:pointer;transition:all .2s;}
+.qa-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* SIDEBAR */
+.sidebar{overflow-y:auto;padding:1.25rem;background:var(--surface);}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);}
+.sidebar-section{margin-bottom:1.5rem;}
+.sidebar-title{font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:.75rem;}
+.round-btn{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.82rem;cursor:pointer;text-align:left;transition:all .2s;margin-bottom:.5rem;display:flex;align-items:center;gap:.6rem;}
+.round-btn:hover{border-color:var(--accent);}
+.round-btn.active-round{border-color:var(--accent);background:rgba(0,194,255,.08);color:var(--accent);}
+.round-btn.completed{border-color:var(--green);}
+.round-btn .rb-icon{font-size:1rem;}
+.round-btn .rb-text{flex:1;}
+.round-btn .rb-badge{font-size:.65rem;color:var(--green);}
+
+.voice-score-box{background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(0,194,255,.04));border:1px solid rgba(124,58,237,.2);border-radius:10px;padding:.85rem;margin-bottom:1rem;}
+.vsb-title{font-size:.68rem;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--accent3);margin-bottom:.6rem;}
+.vsb-row{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;padding:.25rem 0;border-bottom:1px solid var(--border);}
+.vsb-row:last-child{border-bottom:none;}
+.vsb-label{color:var(--muted);}
+.vsb-val{font-family:'DM Mono',monospace;}
+
+.score-tracker{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;}
+.overall-score{text-align:center;margin-bottom:1rem;}
+.big-score{font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;line-height:1;}
+.big-score.high{color:var(--green);}
+.big-score.mid{color:var(--yellow);}
+.big-score.low{color:var(--red);}
+.score-label{font-size:.72rem;color:var(--muted);margin-top:.25rem;}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--border);font-size:.78rem;}
+.metric-row:last-child{border-bottom:none;}
+.metric-name{color:var(--muted);}
+.metric-val{font-family:'DM Mono',monospace;}
+
+.selection-meter{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center;}
+.meter-label{font-size:.72rem;font-family:'DM Mono',monospace;color:var(--muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.1em;}
+.meter-pct{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--yellow);}
+.meter-bar-wrap{width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:.5rem 0;}
+.meter-bar{height:100%;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));border-radius:4px;transition:width .8s ease;}
+.meter-status{font-size:.72rem;color:var(--muted);}
+
+.tips-box{background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(0,194,255,.05));border:1px solid rgba(124,58,237,.2);border-radius:10px;padding:.9rem;font-size:.78rem;color:var(--muted);line-height:1.6;}
+.tips-box .tip-title{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent3);margin-bottom:.5rem;}
+
+.thinking{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.8rem;padding:.75rem;font-style:italic;}
+.dots{display:flex;gap:3px;}
+.dot-ani{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:dotBounce 1.2s infinite;}
+.dot-ani:nth-child(2){animation-delay:.2s;}
+.dot-ani:nth-child(3){animation-delay:.4s;}
+
+.phase-intro{background:linear-gradient(135deg,var(--surface),var(--surface2));border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1rem;text-align:center;}
+.phase-icon{font-size:2.5rem;margin-bottom:.5rem;}
+.phase-name{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:.4rem;}
+.phase-desc{font-size:.85rem;color:var(--muted);line-height:1.6;}
+
+/* MIC PERMISSION OVERLAY */
+.mic-permission-overlay{position:fixed;inset:0;background:rgba(10,14,26,.95);display:flex;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(8px);}
+.mic-permission-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;text-align:center;max-width:420px;width:90%;}
+.mic-perm-icon{font-size:3rem;margin-bottom:1rem;}
+.mic-perm-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-bottom:.6rem;}
+.mic-perm-desc{font-size:.85rem;color:var(--muted);line-height:1.6;margin-bottom:1.5rem;}
+.mic-perm-btn{background:linear-gradient(135deg,var(--accent),#0066cc);color:white;border:none;border-radius:10px;padding:.85rem 2rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;width:100%;margin-bottom:.75rem;transition:all .2s;}
+.mic-perm-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,194,255,.3);}
+.mic-perm-skip{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:.75rem 2rem;font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer;width:100%;}
+.mic-supported-note{font-size:.72rem;color:var(--muted);margin-top:.75rem;font-family:'DM Mono',monospace;}
+
+@media(max-width:768px){.interview-body{grid-template-columns:1fr;}.sidebar{display:none;}}
+
+strong{color:var(--text);}
+em{color:var(--yellow);font-style:italic;}
+pre{background:var(--bg);border-radius:8px;padding:.75rem;font-size:.78rem;font-family:'DM Mono',monospace;overflow-x:auto;white-space:pre-wrap;color:#a7f3d0;margin-top:.5rem;}
+</style>
+</head>
+<body>
+
+<!-- MIC PERMISSION OVERLAY -->
+<div class="mic-permission-overlay" id="micPermOverlay" style="display:none;">
+  <div class="mic-permission-box">
+    <div class="mic-perm-icon">🎙️</div>
+    <div class="mic-perm-title">Enable Your Microphone</div>
+    <div class="mic-perm-desc">
+      This simulator is <strong>voice-first</strong> — just like the real VNA/Versant test.<br><br>
+      Your speech is transcribed live and analyzed for <em>pace, filler words, clarity, and confidence.</em><br><br>
+      Allow mic access for the best experience.
+    </div>
+    <button class="mic-perm-btn" onclick="requestMicPermission()">🎙️ Allow Microphone Access</button>
+    <button class="mic-perm-skip" onclick="skipMicPermission()">Continue Without Mic (Text Only)</button>
+    <div class="mic-supported-note" id="micSupportNote">✓ Web Speech API supported in your browser</div>
+  </div>
+</div>
+
+<!-- LANDING -->
+<div class="screen active" id="landing">
+  <div class="brand-badge">IGT SOLUTIONS × EXPEDIA INTERNATIONAL</div>
+  <h1 class="hero-title">Crack the<br><span class="highlight">Expedia</span> <span class="highlight2">Interview</span></h1>
+  <p class="hero-sub">Full AI mock interview with <strong>live voice capture</strong> — VNA/Versant, HR, Ops Role-Play, Typing & Email rounds with real recruiter feedback.</p>
+  <div class="rounds-preview">
+    <div class="round-chip"><span class="dot"></span>VNA / Versant</div>
+    <div class="round-chip"><span class="dot" style="background:var(--accent2)"></span>HR Round</div>
+    <div class="round-chip"><span class="dot" style="background:var(--accent3)"></span>Ops Role-Play</div>
+    <div class="round-chip"><span class="dot" style="background:var(--green)"></span>Typing Test</div>
+    <div class="round-chip"><span class="dot" style="background:var(--yellow)"></span>Email / Chat</div>
+    <div class="round-chip"><span class="dot" style="background:var(--red)"></span>🎙️ Voice Analysis</div>
+  </div>
+  <button class="btn-primary" onclick="beginSetup()">Begin Mock Interview →</button>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">5</div><div class="stat-label">Full Rounds</div></div>
+    <div class="stat"><div class="stat-num">🎙️</div><div class="stat-label">Voice AI</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Free</div></div>
+  </div>
+</div>
+
+<!-- INTERVIEW SCREEN -->
+<div class="screen" id="interview">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">IGT×EXP</div>
+      <div class="progress-pills" id="progressPills">
+        <div class="pill active" id="pill-0"></div>
+        <div class="pill" id="pill-1"></div>
+        <div class="pill" id="pill-2"></div>
+        <div class="pill" id="pill-3"></div>
+        <div class="pill" id="pill-4"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem;">
+      <div id="voiceStatusBadge" style="display:none;font-size:.68rem;font-family:'DM Mono',monospace;color:var(--green);background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);padding:.2rem .5rem;border-radius:6px;">🎙️ MIC ON</div>
+      <div class="round-label" id="currentRoundLabel">VNA ROUND</div>
+    </div>
+  </div>
+
+  <div class="interview-body">
+    <div class="chat-panel">
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="quick-actions">
+        <button class="qa-btn" onclick="sendQuick('I need a hint for this question')">❓ Hint</button>
+        <button class="qa-btn" onclick="sendQuick('Can you repeat the question?')">🔁 Repeat</button>
+        <button class="qa-btn" onclick="sendQuick('Skip to next question')">⏭ Skip</button>
+        <button class="qa-btn" onclick="sendQuick('Give me an example answer')">💡 Example</button>
+      </div>
+
+      <!-- VOICE INPUT AREA -->
+      <div class="voice-input-area" id="voiceInputArea">
+        <!-- No mic warning -->
+        <div class="no-mic-banner" id="noMicBanner">⚠️ Microphone not available — type your answers below</div>
+
+        <div class="voice-center" id="voiceCenter">
+          <!-- Big Mic Button -->
+          <div class="rec-waveform">
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <button class="big-mic-btn" id="bigMicBtn" onclick="toggleRecording()">
+            <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <div class="mic-state-label ready" id="micStateLabel">TAP TO SPEAK</div>
+          <div class="rec-timer-label" id="recTimerLabel">0:00</div>
+
+          <!-- Live transcript preview -->
+          <div class="live-transcript" id="liveTranscript">Listening…</div>
+
+          <!-- Text fallback (hidden by default, shown if no mic or toggle) -->
+          <div class="text-fallback-row" id="textFallback" style="display:none;">
+            <textarea id="userInput" rows="2" placeholder="Type your answer here..." onkeydown="handleKey(event)"></textarea>
+            <button class="send-btn-small" id="sendBtn" onclick="sendTextMessage()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+
+          <button class="mode-toggle" id="modeToggleBtn" onclick="toggleInputMode()">Switch to text input</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Rounds</div>
+        <button class="round-btn active-round" id="rb-0" onclick="jumpToRound(0)"><span class="rb-icon">🎙️</span><span class="rb-text">VNA / Versant</span><span class="rb-badge" id="rb-badge-0"></span></button>
+        <button class="round-btn" id="rb-1" onclick="jumpToRound(1)"><span class="rb-icon">👔</span><span class="rb-text">HR Round</span><span class="rb-badge" id="rb-badge-1"></span></button>
+        <button class="round-btn" id="rb-2" onclick="jumpToRound(2)"><span class="rb-icon">☎️</span><span class="rb-text">Ops Role-Play</span><span class="rb-badge" id="rb-badge-2"></span></button>
+        <button class="round-btn" id="rb-3" onclick="jumpToRound(3)"><span class="rb-icon">⌨️</span><span class="rb-text">Typing Test</span><span class="rb-badge" id="rb-badge-3"></span></button>
+        <button class="round-btn" id="rb-4" onclick="jumpToRound(4)"><span class="rb-icon">✉️</span><span class="rb-text">Email / Chat</span><span class="rb-badge" id="rb-badge-4"></span></button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Voice Analysis</div>
+        <div class="voice-score-box">
+          <div class="vsb-title">🎙️ Last Response</div>
+          <div class="vsb-row"><span class="vsb-label">Speaking Pace</span><span class="vsb-val" id="v-pace">—</span></div>
+          <div class="vsb-row"><span class="vsb-label">Duration</span><span class="vsb-val" id="v-dur">—</span></div>
+          <div class="vsb-row"><span class="vsb-label">Filler Words</span><span class="vsb-val" id="v-filler">—</span></div>
+          <div class="vsb-row"><span class="vsb-label">Word Count</span><span class="vsb-val" id="v-words">—</span></div>
+          <div class="vsb-row"><span class="vsb-label">Input Mode</span><span class="vsb-val" id="v-mode">—</span></div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Your Scores</div>
+        <div class="score-tracker">
+          <div class="overall-score">
+            <div class="big-score mid" id="overallScore">--</div>
+            <div class="score-label">Overall Score</div>
+          </div>
+          <div class="metric-row"><span class="metric-name">Communication</span><span class="metric-val" id="m-comm">—</span></div>
+          <div class="metric-row"><span class="metric-name">Confidence</span><span class="metric-val" id="m-conf">—</span></div>
+          <div class="metric-row"><span class="metric-name">Grammar</span><span class="metric-val" id="m-gram">—</span></div>
+          <div class="metric-row"><span class="metric-name">Empathy</span><span class="metric-val" id="m-emp">—</span></div>
+          <div class="metric-row"><span class="metric-name">Professionalism</span><span class="metric-val" id="m-prof">—</span></div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Selection Probability</div>
+        <div class="selection-meter">
+          <div class="meter-label">Based on your performance</div>
+          <div class="meter-pct" id="selectionPct">—%</div>
+          <div class="meter-bar-wrap"><div class="meter-bar" id="meterBar" style="width:0%"></div></div>
+          <div class="meter-status" id="meterStatus">Complete questions to see your chances</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="tips-box">
+          <div class="tip-title">💡 Pro Tip</div>
+          <span id="tipText">Speak at 120–150 words per minute. Too slow sounds nervous; too fast sounds anxious.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+const state = {
+  currentRound: 0,
+  questionIndex: 0,
+  scores: [],
+  metrics: { comm:[], conf:[], gram:[], emp:[], prof:[] },
+  history: [],
+  totalResponses: 0,
+  micEnabled: false,
+  textMode: false, // user toggled to text
+  voiceData: { pace:'—', duration:'—', fillers:'—', words:'—', wasVoice: false }
+};
+
+const ROUNDS = [
+  { name:'VNA / Versant', label:'VNA ROUND' },
+  { name:'HR Round',      label:'HR ROUND'  },
+  { name:'Ops Role-Play', label:'OPS ROUND' },
+  { name:'Typing Test',   label:'TYPING TEST'},
+  { name:'Email / Chat',  label:'EMAIL TEST' }
+];
+
+const TIPS = [
+  "Speak at 120–150 WPM — the sweet spot for international voice BPO.",
+  "Avoid fillers: um, uh, like, you know. Pause instead.",
+  "Always greet the customer by name and confirm their booking ID first.",
+  "Use LEAP: Listen → Empathize → Apologize → Provide Solution.",
+  "Never say 'I don't know' — say 'Let me check that for you right away.'",
+  "Lower your tone for angry customers. Never match their energy.",
+  "Start HR answers with 'I', not 'So' or 'Like'.",
+  "In emails: greeting → acknowledgement → solution → next step → sign-off.",
+  "Typing: accuracy matters more than speed. Aim 95%+ at 35+ WPM.",
+  "Smile while speaking — it genuinely changes your tone on the phone."
+];
+
+const FILLER_WORDS = ['um','uh','like','you know','basically','actually','literally','so','right','okay','i mean','kind of','sort of','hmm','ah','er','uhh','umm'];
+
+// ============================================================
+//  SPEECH RECOGNITION
+// ============================================================
+let recognition = null;
+let isRecording = false;
+let recTimerInterval = null;
+let recSeconds = 0;
+let finalTranscript = '';
+let interimTranscript = '';
+let recordingStartTime = null;
+
+function initSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return false;
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-IN';
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (e) => {
+    interimTranscript = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTranscript += t + ' ';
+      else interimTranscript = t;
+    }
+    updateLiveTranscript();
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'not-allowed') { state.micEnabled = false; showNoMic(); }
+    if (e.error !== 'no-speech') stopRecording();
+  };
+
+  recognition.onend = () => { if (isRecording) { try { recognition.start(); } catch(e) {} } };
+  return true;
+}
+
+function updateLiveTranscript() {
+  const el = document.getElementById('liveTranscript');
+  const full = finalTranscript + (interimTranscript ? `<span class="interim-text">${interimTranscript}</span>` : '');
+  el.innerHTML = full || '<span class="interim-text">Listening…</span>';
+  el.classList.add('visible');
+}
+
+function toggleRecording() {
+  if (!state.micEnabled && !state.textMode) { showMicPermissionOverlay(); return; }
+  if (!state.micEnabled) return;
+  if (isRecording) stopAndSubmit(); else startRecording();
+}
+
+function startRecording() {
+  if (!recognition) return;
+  finalTranscript = '';
+  interimTranscript = '';
+  recordingStartTime = Date.now();
+  document.getElementById('liveTranscript').innerHTML = '<span class="interim-text">Listening…</span>';
+  document.getElementById('liveTranscript').classList.add('visible');
+
+  try { recognition.start(); } catch(e) { return; }
+
+  isRecording = true;
+  recSeconds = 0;
+
+  const btn = document.getElementById('bigMicBtn');
+  const vc = document.getElementById('voiceCenter');
+  const lbl = document.getElementById('micStateLabel');
+  btn.classList.add('recording');
+  vc.classList.add('recording-active');
+  lbl.textContent = 'TAP TO STOP';
+  lbl.className = 'mic-state-label listening';
+
+  updateRecTimer();
+  recTimerInterval = setInterval(updateRecTimer, 1000);
+}
+
+function stopAndSubmit() {
+  if (!isRecording) return;
+  isRecording = false;
+  try { recognition.stop(); } catch(e) {}
+  clearInterval(recTimerInterval);
+
+  const btn = document.getElementById('bigMicBtn');
+  const vc = document.getElementById('voiceCenter');
+  const lbl = document.getElementById('micStateLabel');
+  btn.classList.remove('recording');
+  vc.classList.remove('recording-active');
+  lbl.textContent = 'TAP TO SPEAK';
+  lbl.className = 'mic-state-label ready';
+  document.getElementById('liveTranscript').classList.remove('visible');
+
+  const dur = recordingStartTime ? (Date.now() - recordingStartTime) / 1000 : 0;
+  const text = finalTranscript.trim();
+
+  if (text) {
+    analyzeVoiceMetrics(text, dur, true);
+    submitAnswer(text, true);
+  }
+}
+
+function stopRecording() {
+  if (!isRecording) return;
+  isRecording = false;
+  try { recognition.stop(); } catch(e) {}
+  clearInterval(recTimerInterval);
+  document.getElementById('bigMicBtn').classList.remove('recording');
+  document.getElementById('voiceCenter').classList.remove('recording-active');
+  document.getElementById('micStateLabel').textContent = 'TAP TO SPEAK';
+  document.getElementById('micStateLabel').className = 'mic-state-label ready';
+  document.getElementById('liveTranscript').classList.remove('visible');
+}
+
+function updateRecTimer() {
+  recSeconds++;
+  const m = Math.floor(recSeconds/60), s = recSeconds%60;
+  document.getElementById('recTimerLabel').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+function analyzeVoiceMetrics(text, durationSec, wasVoice) {
+  const words = text.trim().split(/\s+/).filter(w=>w.length>0);
+  const wordCount = words.length;
+  const dur = durationSec > 0 ? durationSec : wordCount / 2.5;
+  const wpm = Math.round((wordCount / dur) * 60);
+  const lowerText = text.toLowerCase();
+  const foundFillers = [];
+  FILLER_WORDS.forEach(f => {
+    const matches = lowerText.match(new RegExp(`\\b${f}\\b`, 'gi'));
+    if (matches) foundFillers.push(`${f}(×${matches.length})`);
+  });
+  const paceLabel = wpm < 90 ? `${wpm} WPM 🐢` : wpm > 170 ? `${wpm} WPM 🐇` : `${wpm} WPM ✓`;
+  state.voiceData = { pace: paceLabel, duration: `${Math.round(dur)}s`, fillers: foundFillers.length ? foundFillers.join(', ') : 'None ✓', words: wordCount, wasVoice };
+  document.getElementById('v-pace').textContent = `${wpm} WPM`;
+  document.getElementById('v-pace').style.color = (wpm>=110&&wpm<=160) ? 'var(--green)' : 'var(--yellow)';
+  document.getElementById('v-dur').textContent = `${Math.round(dur)}s`;
+  document.getElementById('v-filler').textContent = foundFillers.length ? foundFillers.length+' found' : '0 ✓';
+  document.getElementById('v-filler').style.color = foundFillers.length ? 'var(--red)' : 'var(--green)';
+  document.getElementById('v-words').textContent = wordCount;
+  document.getElementById('v-mode').textContent = wasVoice ? '🎙️ Voice' : '⌨️ Text';
+  document.getElementById('v-mode').style.color = wasVoice ? 'var(--accent)' : 'var(--muted)';
+  return { wpm, dur, foundFillers, wordCount };
+}
+
+// ============================================================
+//  TEXT MODE
+// ============================================================
+function toggleInputMode() {
+  state.textMode = !state.textMode;
+  const tf = document.getElementById('textFallback');
+  const vc = document.getElementById('voiceCenter');
+  const btn = document.getElementById('modeToggleBtn');
+  if (state.textMode) {
+    tf.style.display = 'flex';
+    document.getElementById('bigMicBtn').style.display = 'none';
+    document.getElementById('micStateLabel').style.display = 'none';
+    document.getElementById('recTimerLabel').style.display = 'none';
+    btn.textContent = 'Switch to voice input';
+  } else {
+    tf.style.display = 'none';
+    document.getElementById('bigMicBtn').style.display = 'flex';
+    document.getElementById('micStateLabel').style.display = 'block';
+    btn.textContent = 'Switch to text input';
+  }
+}
+
+function sendTextMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const dur = text.split(/\s+/).length / 2.5;
+  analyzeVoiceMetrics(text, dur, false);
+  submitAnswer(text, false);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTextMessage(); }
+}
+
+// ============================================================
+//  MIC PERMISSION
+// ============================================================
+function beginSetup() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('micSupportNote').textContent = '⚠️ Voice not supported. Chrome/Edge recommended.';
+    document.getElementById('micSupportNote').style.color = 'var(--yellow)';
+  }
+  document.getElementById('micPermOverlay').style.display = 'flex';
+}
+
+async function requestMicPermission() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+    state.micEnabled = initSpeechRecognition();
+    document.getElementById('micPermOverlay').style.display = 'none';
+    if (state.micEnabled) {
+      document.getElementById('voiceStatusBadge').style.display = 'block';
+      document.getElementById('modeToggleBtn').style.display = 'block';
+    }
+    startInterview();
+  } catch(err) {
+    state.micEnabled = false;
+    document.getElementById('micPermOverlay').style.display = 'none';
+    showNoMic();
+    startInterview();
+  }
+}
+
+function skipMicPermission() {
+  state.micEnabled = false;
+  document.getElementById('micPermOverlay').style.display = 'none';
+  showNoMic();
+  startInterview();
+}
+
+function showNoMic() {
+  document.getElementById('noMicBanner').style.display = 'block';
+  document.getElementById('bigMicBtn').style.opacity = '0.3';
+  document.getElementById('bigMicBtn').style.cursor = 'not-allowed';
+  document.getElementById('micStateLabel').textContent = 'MIC UNAVAILABLE';
+  document.getElementById('micStateLabel').style.color = 'var(--muted)';
+  // Auto-enable text mode
+  state.textMode = false;
+  state.micEnabled = false;
+  document.getElementById('textFallback').style.display = 'flex';
+  document.getElementById('modeToggleBtn').textContent = 'Switch to voice input';
+}
+
+function showMicPermissionOverlay() {
+  document.getElementById('micPermOverlay').style.display = 'flex';
+}
+
+// ============================================================
+//  QUESTION FORMAT RENDERER
+// ============================================================
+function getQuestionBoxHTML(round, qIdx, rawContent) {
+  // Determine format type based on round and content
+  if (round === 0) {
+    // VNA round - detect section from question index
+    const sections = ['read-aloud','repeat-sentence','read-aloud','open-speaking','open-speaking'];
+    const sectionType = sections[qIdx % sections.length] || 'read-aloud';
+    const tags = { 'read-aloud':'🔊 Read Aloud', 'repeat-sentence':'🔁 Repeat Sentence', 'open-speaking':'🗣️ Open Speaking' };
+    const instructions = {
+      'read-aloud': '🎙️ Press the mic button and read this passage aloud, clearly and naturally.',
+      'repeat-sentence': '🎙️ Listen carefully and repeat this sentence exactly.',
+      'open-speaking': '🎙️ Answer this question by speaking for at least 30 seconds.'
+    };
+    // Extract passage if present (text in quotes or blockquote)
+    const passageMatch = rawContent.match(/[""](.+?)[""]|>\s*"?(.+?)"?\s*$/ms);
+    const passage = passageMatch ? (passageMatch[1] || passageMatch[2]) : null;
+    let html = `<div class="q-box ${sectionType}">
+      <div class="q-box-header"><span class="q-box-tag">${tags[sectionType]}</span></div>`;
+    if (passage) html += `<div class="q-box-passage">"${passage}"</div>`;
+    html += `<div class="q-box-instruction">${instructions[sectionType]}</div></div>`;
+    return html;
+  }
+  if (round === 1) {
+    return `<div class="q-box open-speaking" style="border-color:rgba(255,107,53,.4);background:rgba(255,107,53,.04);">
+      <div class="q-box-header"><span class="q-box-tag" style="background:rgba(255,107,53,.15);color:var(--accent2)">👔 HR Question</span></div>
+      <div class="q-box-instruction">🎙️ Speak your answer naturally — at least 45 seconds for a strong HR response.</div></div>`;
+  }
+  if (round === 2) {
+    return `<div class="q-box roleplay">
+      <div class="q-box-header"><span class="q-box-tag">☎️ Live Role-Play</span></div>
+      <div class="q-box-instruction">🎙️ You are the Expedia agent. Respond to the customer — use empathy, stay calm, offer a solution.</div></div>
+      <div class="voice-required-banner">
+        <div class="vrb-icon">🎙️</div>
+        <div class="vrb-text"><strong>Voice Response Required</strong><br>This is a live call simulation. Speak your response as if you're on the phone with this customer.</div>
+      </div>`;
+  }
+  if (round === 3) {
+    const passageMatch = rawContent.match(/>\s*"?(.+?)"?\s*$/ms) || rawContent.match(/[""](.+?)[""]/s);
+    const passage = passageMatch ? passageMatch[1] : null;
+    return `<div class="q-box typing-passage">
+      <div class="q-box-header"><span class="q-box-tag">⌨️ Typing Passage</span></div>
+      ${passage ? `<div class="q-box-passage">${passage}</div>` : ''}
+      <div class="q-box-instruction">⌨️ Type this passage EXACTLY as shown — use text input below. Accuracy is key.</div></div>`;
+  }
+  if (round === 4) {
+    return `<div class="q-box email-scenario">
+      <div class="q-box-header"><span class="q-box-tag">✉️ Email Scenario</span></div>
+      <div class="q-box-instruction">⌨️ Write a complete professional email reply — include subject, greeting, body, solution, sign-off.</div></div>`;
+  }
+  return '';
+}
+
+// ============================================================
+//  CLAUDE API
+// ============================================================
+async function callClaude(systemPrompt, userMessage, history = []) {
+  const messages = [...history, { role:'user', content: userMessage }];
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages
+    })
+  });
+  const data = await res.json();
+  return data.content.map(c => c.text || '').join('');
+}
+
+// ============================================================
+//  SYSTEM PROMPTS
+// ============================================================
+function getSystemPrompt(round, qIdx) {
+  const vd = state.voiceData;
+  const voiceCtx = vd.wasVoice
+    ? `Candidate answered via VOICE. Metrics: Pace=${vd.pace}, Duration=${vd.duration}, Filler words=${vd.fillers}, Word count=${vd.words}. Include VOICE_ANALYSIS in feedback.`
+    : `Candidate answered via TEXT (no mic). Skip voice-specific feedback.`;
+
+  const base = `${voiceCtx}\n\n`;
+
+  if (round === 0) return base + `You are Priya Sharma, strict VNA/Versant assessor at IGT Solutions for Expedia International.
+Ask ONE question per turn. Rotate through: Read Aloud passages, Repeat Sentence, Short Q&A, Story Retelling, Open Speaking.
+Format questions with clear labels. After each answer give EXACTLY:
+
+---FEEDBACK---
+SCORE: [X/10]
+GRAMMAR: [corrections or "Good grammar"]
+PRONUNCIATION_NOTE: [comment on likely pronunciation based on text — natural pace, clarity, word stress]
+STRUCTURE: [feedback]
+CONFIDENCE: [Confident/Neutral/Hesitant]
+BPO_SUITABILITY: [Suitable/Borderline/Not Suitable]
+VOICE_ANALYSIS: [voice delivery feedback]
+IMPROVED_VERSION: [perfect professional BPO rewrite]
+METRICS: comm=[1-10],conf=[1-10],gram=[1-10],emp=[1-10],prof=[1-10]
+---END---
+Then ask the next question. Question index: ${qIdx}`;
+
+  if (round === 1) return base + `You are Priya Sharma, HR interviewer at IGT Solutions for Expedia International voice process.
+Ask ONE HR question per turn: introduce yourself, why BPO/Expedia, strength/weakness, handle stress, 5-year plan, shift/night-shift willingness.
+After each answer:
+
+---FEEDBACK---
+SCORE: [X/10]
+GRAMMAR: [corrections or "Good grammar"]
+RECRUITER_VIEW: [brutally honest — would this impress or reject the candidate?]
+WHAT_WORKED: [specific strengths]
+WHAT_FAILED: [specific weaknesses]
+VOICE_ANALYSIS: [delivery feedback if voice data available]
+IMPROVED_VERSION: [perfect HR answer rewrite]
+METRICS: comm=[1-10],conf=[1-10],gram=[1-10],emp=[1-10],prof=[1-10]
+---END---
+Question index: ${qIdx}`;
+
+  if (round === 2) return base + `You play an ANGRY/FRUSTRATED Expedia customer. Rotate scenarios: flight cancellation, refund delay, wrong hotel, rebooking failure, double charge, rude escalation.
+Be realistic for 1-2 messages, then switch to evaluator:
+
+---FEEDBACK---
+SCORE: [X/10]
+EMPATHY: [Did they empathize? Rate + comment]
+COMMUNICATION: [Clear? Professional? Natural for international BPO?]
+PROBLEM_SOLVING: [Did they offer a real solution?]
+DE_ESCALATION: [Did they calm the customer?]
+TONE_NOTE: [Was tone appropriate?]
+VOICE_ANALYSIS: [voice delivery feedback]
+RED_FLAGS: [anything that would fail this round]
+IMPROVED_VERSION: [perfect Expedia agent response]
+SELECTION_PROBABILITY: [X%]
+METRICS: comm=[1-10],conf=[1-10],gram=[1-10],emp=[1-10],prof=[1-10]
+---END---
+Scenario index: ${qIdx}`;
+
+  if (round === 3) return base + `You are a typing test evaluator. Give a travel-related passage (3-4 sentences). After candidate types it:
+
+---FEEDBACK---
+SCORE: [X/10]
+ACCURACY: [X% based on errors]
+ERRORS_FOUND: [list specific errors]
+INDUSTRY_BENCHMARK: 35 WPM / 95% accuracy for BPO
+PASS_FAIL: [PASS / FAIL]
+VOICE_ANALYSIS: N/A — typing round
+METRICS: comm=[7],conf=[7],gram=[1-10],emp=[5],prof=[1-10]
+---END---
+Passage index: ${qIdx}`;
+
+  if (round === 4) return base + `You are email/chat quality evaluator for IGT Solutions Expedia process.
+Give a customer scenario, ask for a professional email/chat response. Then:
+
+---FEEDBACK---
+SCORE: [X/10]
+TONE: [Professional/Casual/Too stiff]
+GRAMMAR: [corrections or "Good grammar"]
+STRUCTURE: [Subject, greeting, body, solution, sign-off — present/missing?]
+EMPATHY_IN_WRITING: [Did they acknowledge frustration?]
+SOLUTION_OFFERED: [Was a clear solution given?]
+INTERNATIONAL_STANDARD: [Yes/No + reason]
+VOICE_ANALYSIS: N/A — written round
+IMPROVED_VERSION: [perfect email/chat response]
+METRICS: comm=[1-10],conf=[1-10],gram=[1-10],emp=[1-10],prof=[1-10]
+---END---
+Scenario index: ${qIdx}`;
+
+  return '';
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function addMessage(role, content, isFeedback = false, isVoice = false) {
+  const c = document.getElementById('chatMessages');
+  const msg = document.createElement('div');
+  msg.className = `msg ${role === 'ai' ? 'ai' : 'user'}`;
+  const av = document.createElement('div');
+  av.className = `avatar ${role === 'ai' ? 'ai' : 'user-av'}`;
+  av.textContent = role === 'ai' ? 'AI' : 'YOU';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  if (role === 'user' && isVoice) {
+    bubble.innerHTML = `<div class="voice-badge">🎙️ Voice Response</div>${formatMsg(content)}`;
+  } else if (isFeedback) {
+    bubble.innerHTML = parseFeedback(content);
+  } else {
+    // For AI messages, detect if it contains a question and prepend format box
+    const qBox = getQuestionBoxHTML(state.currentRound, state.questionIndex, content);
+    bubble.innerHTML = qBox + formatMsg(content);
+  }
+  msg.appendChild(av);
+  msg.appendChild(bubble);
+  c.appendChild(msg);
+  c.scrollTop = c.scrollHeight;
+}
+
+function formatMsg(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:var(--bg);padding:.1rem .3rem;border-radius:4px;font-family:DM Mono,monospace;font-size:.8rem">$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+function parseFeedback(raw) {
+  const fbMatch = raw.match(/---FEEDBACK---([\s\S]*?)---END---/);
+  const before = raw.replace(/---FEEDBACK---([\s\S]*?)---END---/, '').replace(/\n{3,}/g,'<br><br>').trim();
+  const after = raw.split('---END---')[1]?.trim() || '';
+  let html = '';
+  if (before) html += `<div style="margin-bottom:.75rem">${formatMsg(before)}</div>`;
+
+  if (fbMatch) {
+    const fb = fbMatch[1];
+    const m = fb.match(/METRICS:\s*comm=(\d+),conf=(\d+),gram=(\d+),emp=(\d+),prof=(\d+)/);
+    if (m) {
+      state.metrics.comm.push(+m[1]); state.metrics.conf.push(+m[2]);
+      state.metrics.gram.push(+m[3]); state.metrics.emp.push(+m[4]);
+      state.metrics.prof.push(+m[5]);
+      updateMetrics();
+    }
+    const sc = fb.match(/SCORE:\s*(\d+)\/10/);
+    const score = sc ? +sc[1] : null;
+    if (score !== null) { state.scores.push(score); updateScores(); }
+    const scColor = score >= 8 ? 'var(--green)' : score >= 6 ? 'var(--yellow)' : 'var(--red)';
+    const scClass = score >= 8 ? '' : score >= 6 ? 'mid' : 'low';
+    const fields = {};
+    fb.split('\n').filter(l=>l.trim()&&!l.includes('METRICS:')).forEach(l => {
+      const i = l.indexOf(':');
+      if (i > 0) fields[l.substring(0,i).trim()] = l.substring(i+1).trim();
+    });
+
+    html += `<div class="feedback-card"><div class="fb-title">📊 Evaluator Feedback</div>`;
+    if (score !== null) {
+      html += `<div class="score-row">
+        <span class="score-badge ${scClass}">${score}/10</span>
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${score*10}%;background:${scColor}"></div></div>
+      </div>`;
+    }
+    const LABELS = {
+      GRAMMAR:'Grammar Check', PRONUNCIATION_NOTE:'Pronunciation', STRUCTURE:'Sentence Structure',
+      CONFIDENCE:'Confidence Level', BPO_SUITABILITY:'BPO Suitability',
+      RECRUITER_VIEW:"Recruiter's View", WHAT_WORKED:'✅ What Worked', WHAT_FAILED:'❌ What Failed',
+      EMPATHY:'Empathy', COMMUNICATION:'Communication', PROBLEM_SOLVING:'Problem Solving',
+      DE_ESCALATION:'De-escalation', TONE_NOTE:'Tone', RED_FLAGS:'🚩 Red Flags',
+      SELECTION_PROBABILITY:'Selection Chance', ACCURACY:'Accuracy', ERRORS_FOUND:'Errors Found',
+      PASS_FAIL:'Result', TONE:'Writing Tone', INTERNATIONAL_STANDARD:'International Standard',
+      SOLUTION_OFFERED:'Solution Offered', EMPATHY_IN_WRITING:'Empathy in Writing'
+    };
+    for (const [key, label] of Object.entries(LABELS)) {
+      if (fields[key]) html += `<div class="fb-section"><div class="fb-section-title">${label}</div><div class="fb-section-content">${fields[key]}</div></div>`;
+    }
+    // Voice analysis card
+    const vd = state.voiceData;
+    if (fields['VOICE_ANALYSIS'] && !fields['VOICE_ANALYSIS'].includes('N/A')) {
+      html += `<div class="voice-analysis">
+        <div class="va-title">🎙️ Voice Analysis</div>
+        <div class="va-grid">
+          <div class="va-item"><div class="va-item-label">Speaking Pace</div><div class="va-item-val ${getPaceClass(vd.pace)}">${vd.pace}</div></div>
+          <div class="va-item"><div class="va-item-label">Duration</div><div class="va-item-val va-good">${vd.duration}</div></div>
+          <div class="va-item"><div class="va-item-label">Word Count</div><div class="va-item-val">${vd.words}</div></div>
+          <div class="va-item"><div class="va-item-label">Filler Words</div><div class="va-item-val ${vd.fillers==='None ✓'?'va-good':'va-bad'}">${vd.fillers==='None ✓'?'0 ✓':vd.fillers.split(',').length+' found'}</div></div>
+        </div>
+        ${vd.fillers!=='None ✓'?`<div class="filler-list">Detected: ${vd.fillers}</div>`:''}
+        <div style="margin-top:.6rem;font-size:.78rem;color:var(--muted);line-height:1.5">${fields['VOICE_ANALYSIS']}</div>
+      </div>`;
+    }
+    if (fields['IMPROVED_VERSION']) {
+      html += `<div class="fb-section"><div class="fb-section-title">✨ Professional Version</div><div class="improved-answer">"${fields['IMPROVED_VERSION']}"</div></div>`;
+    }
+    html += `</div>`;
+  }
+  if (after) html += `<div style="margin-top:.75rem">${formatMsg(after)}</div>`;
+  return html;
+}
+
+function getPaceClass(pace) {
+  if (!pace || pace==='—') return '';
+  return (pace.includes('✓')) ? 'va-good' : 'va-warn';
+}
+
+function showThinking() {
+  const c = document.getElementById('chatMessages');
+  const d = document.createElement('div');
+  d.id = 'thinkingMsg';
+  d.className = 'thinking';
+  d.innerHTML = `<div class="dots"><div class="dot-ani"></div><div class="dot-ani"></div><div class="dot-ani"></div></div> Evaluating your response...`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+function removeThinking() { document.getElementById('thinkingMsg')?.remove(); }
+
+function updateScores() {
+  if (!state.scores.length) return;
+  const avg = (state.scores.reduce((a,b)=>a+b,0)/state.scores.length).toFixed(1);
+  const el = document.getElementById('overallScore');
+  el.textContent = avg;
+  el.className = 'big-score ' + (+avg>=8?'high':+avg>=6?'mid':'low');
+  updateMeter(Math.min(95,Math.max(10,Math.round((+avg/10)*100-5))));
+}
+
+function updateMetrics() {
+  const avg = a => a.length ? (a.reduce((x,y)=>x+y,0)/a.length).toFixed(1) : '—';
+  document.getElementById('m-comm').textContent = avg(state.metrics.comm);
+  document.getElementById('m-conf').textContent = avg(state.metrics.conf);
+  document.getElementById('m-gram').textContent = avg(state.metrics.gram);
+  document.getElementById('m-emp').textContent = avg(state.metrics.emp);
+  document.getElementById('m-prof').textContent = avg(state.metrics.prof);
+}
+
+function updateMeter(pct) {
+  document.getElementById('selectionPct').textContent = pct + '%';
+  document.getElementById('meterBar').style.width = pct + '%';
+  document.getElementById('selectionPct').style.color = pct>=70?'var(--green)':pct>=50?'var(--yellow)':'var(--red)';
+  document.getElementById('meterStatus').textContent = pct>=75?'🟢 High chance of selection':pct>=55?'🟡 Borderline — keep practicing':'🔴 Needs significant improvement';
+}
+
+function updateRoundUI(r) {
+  document.getElementById('currentRoundLabel').textContent = ROUNDS[r].label;
+  for (let i=0;i<5;i++) {
+    document.getElementById(`pill-${i}`).className = 'pill'+(i<r?' done':i===r?' active':'');
+    document.getElementById(`rb-${i}`).className = 'round-btn'+(i<r?' completed':i===r?' active-round':'');
+    document.getElementById(`rb-badge-${i}`).textContent = i<r?'✓':'';
+  }
+  // For typing and email rounds, auto-enable text mode
+  if (r === 3 || r === 4) {
+    state.textMode = true;
+    document.getElementById('textFallback').style.display = 'flex';
+    document.getElementById('bigMicBtn').style.display = 'none';
+    document.getElementById('micStateLabel').style.display = 'none';
+    document.getElementById('modeToggleBtn').textContent = 'Switch to voice input';
+  } else {
+    if (state.micEnabled) {
+      state.textMode = false;
+      document.getElementById('textFallback').style.display = 'none';
+      document.getElementById('bigMicBtn').style.display = 'flex';
+      document.getElementById('micStateLabel').style.display = 'block';
+      document.getElementById('modeToggleBtn').textContent = 'Switch to text input';
+    }
+  }
+  const tip = TIPS[r % TIPS.length];
+  const el = document.getElementById('tipText');
+  el.style.opacity=0;
+  setTimeout(()=>{el.textContent=tip;el.style.transition='opacity .4s';el.style.opacity=1;},200);
+}
+
+// ============================================================
+//  SUBMIT ANSWER (unified)
+// ============================================================
+async function submitAnswer(text, isVoice) {
+  if (!text) return;
+  document.getElementById('sendBtn').disabled = true;
+
+  addMessage('user', text, false, isVoice);
+  state.history.push({ role:'user', content: text });
+  state.totalResponses++;
+
+  showThinking();
+
+  try {
+    const sys = getSystemPrompt(state.currentRound, state.questionIndex);
+    const reply = await callClaude(sys, text, state.history.slice(-6));
+    removeThinking();
+    addMessage('ai', reply, true);
+    state.history.push({ role:'assistant', content: reply });
+    state.questionIndex++;
+    state.voiceData = { pace:'—', duration:'—', fillers:'—', words:'—', wasVoice:false };
+    checkRoundCompletion();
+  } catch(err) {
+    removeThinking();
+    addMessage('ai', '⚠️ Connection error. Please try again.');
+  }
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function sendQuick(text) {
+  const dur = text.split(/\s+/).length / 2.5;
+  analyzeVoiceMetrics(text, dur, false);
+  await submitAnswer(text, false);
+}
+
+// ============================================================
+//  ROUND MANAGEMENT
+// ============================================================
+function checkRoundCompletion() {
+  const limits = [5,6,5,2,2];
+  if (state.questionIndex >= limits[state.currentRound]) {
+    setTimeout(() => state.currentRound < 4 ? showRoundTransition() : showFinalReport(), 1500);
+  }
+}
+
+function showRoundTransition() {
+  const next = state.currentRound + 1;
+  const c = document.getElementById('chatMessages');
+  const d = document.createElement('div');
+  d.style.cssText = 'text-align:center;padding:1.5rem;animation:fadeIn .5s ease;';
+  d.innerHTML = `<div style="background:linear-gradient(135deg,rgba(0,194,255,.08),rgba(124,58,237,.05));border:1px solid rgba(0,194,255,.2);border-radius:14px;padding:1.5rem;max-width:480px;margin:0 auto;">
+    <div style="font-size:2rem;margin-bottom:.5rem">✅</div>
+    <div style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:.4rem">${ROUNDS[state.currentRound].name} Complete</div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:1.2rem">Proceeding to ${ROUNDS[next].name}</div>
+    <button onclick="startRound(${next})" style="background:linear-gradient(135deg,var(--accent),#0066cc);color:white;border:none;border-radius:10px;padding:.7rem 1.8rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;">Start ${ROUNDS[next].name} →</button>
+  </div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function getRoundIntro(r) {
+  const intros = [
+    { icon:'🎙️', name:'VNA / Versant Round', desc:'Tests your English fluency, pronunciation, sentence construction & verbal communication. Use your microphone for the best experience — exactly like the real test.', first:`Welcome to the **VNA Assessment**.\n\nI'm Priya Sharma, your VNA evaluator.\n\n**Section 1 — Read Aloud**\n\nPlease read this passage aloud clearly and naturally:\n\n> *"Thank you for calling Expedia Customer Support. My name is Alex, and I'll be your dedicated travel advisor today. I understand that travel disruptions can be stressful, and I'm here to ensure we find the best resolution for you. Could you please share your booking confirmation number so I can access your reservation details?"*\n\n🎙️ **Press the large mic button and read it aloud.**` },
+    { icon:'👔', name:'HR Round', desc:'Evaluates your professionalism, self-awareness, and cultural fit for international BPO. Speak or type each answer. Aim for 45-60 second responses.', first:`Welcome to the **HR Round**.\n\nI represent IGT Solutions' recruitment team. I'm looking for someone who can represent Expedia — a global brand — with confidence and professionalism.\n\n**Question 1:** Tell me about yourself. Walk me through your background and why you're applying for this international voice process role today.\n\n🎙️ Speak for at least 45 seconds — this is your first impression.` },
+    { icon:'☎️', name:'Operations Role-Play', desc:'I am now an angry Expedia customer. You are the support agent. Handle each situation professionally — this is a live call simulation.', first:`*[INCOMING CALL — SCENARIO 1: Flight Cancellation]*\n\n---\n\n**"WHAT IS WRONG WITH YOUR COMPANY?! My flight from Delhi to Dubai got CANCELLED with no warning and your app shows NO refund options! I have a wedding TOMORROW! This is completely UNACCEPTABLE — what are you going to do RIGHT NOW?!"**\n\n---\n\n🎙️ **You are the Expedia agent. Press mic and respond now — stay calm, empathetic, and professional.**` },
+    { icon:'⌨️', name:'Typing Assessment', desc:'Type the given passages accurately. BPO benchmark: 35+ WPM / 95%+ accuracy. For this round, please use the text input below.', first:`**Typing Test — Passage 1**\n\nType this passage exactly as written:\n\n> *"We sincerely apologize for the inconvenience caused due to the unexpected cancellation of your flight. Our team is working around the clock to rebook all affected passengers on the next available departure. You will receive a full confirmation to your registered email address within the next two to four business hours. Thank you for your patience and for choosing Expedia."*\n\n⌨️ Type it in the text box below and press Send when done.` },
+    { icon:'✉️', name:'Email / Chat Test', desc:'Write professional email/chat responses to customer scenarios. Grammar, tone, empathy, and solution-quality are scored.', first:`**Email Writing Test — Scenario 1**\n\nA customer sent this email:\n\n> *"Hi, I booked a hotel through Expedia 3 weeks ago for my Bali trip. It shows confirmed in the app but I never received a confirmation email. I'm travelling in 4 days and very worried. Please help urgently. — Riya Sharma"*\n\n**✉️ Write a complete professional email reply to Riya.**\nInclude: Subject line · Greeting · Body · Resolution · Sign-off` }
+  ];
+  return intros[r];
+}
+
+function startRound(idx) {
+  state.currentRound = idx;
+  state.questionIndex = 0;
+  state.history = [];
+  updateRoundUI(idx);
+
+  const intro = getRoundIntro(idx);
+  const c = document.getElementById('chatMessages');
+  const ph = document.createElement('div');
+  ph.style.cssText = 'padding:.5rem 0;animation:fadeIn .4s ease;';
+  ph.innerHTML = `<div class="phase-intro"><div class="phase-icon">${intro.icon}</div><div class="phase-name">${intro.name}</div><div class="phase-desc">${intro.desc}</div></div>`;
+  c.appendChild(ph);
+  c.scrollTop = c.scrollHeight;
+
+  addMessage('ai', intro.first);
+  state.history.push({ role:'assistant', content: intro.first });
+}
+
+function jumpToRound(idx) {
+  if (idx <= state.currentRound + 1) startRound(idx);
+}
+
+// ============================================================
+//  FINAL REPORT
+// ============================================================
+function showFinalReport() {
+  const avg = state.scores.length ? (state.scores.reduce((a,b)=>a+b,0)/state.scores.length).toFixed(1) : 5;
+  const pct = Math.min(92, Math.max(15, Math.round((+avg/10)*100)));
+  const verdictColor = pct>=70?'var(--green)':pct>=50?'var(--yellow)':'var(--red)';
+  const verdictText = pct>=70?'🎉 Strong Candidate':pct>=50?'⚠️ Borderline — Needs Work':'❌ Not Ready Yet';
+  const a = x => x.length?(x.reduce((a,b)=>a+b,0)/x.length).toFixed(1):'—';
+  const comm=a(state.metrics.comm),conf=a(state.metrics.conf),gram=a(state.metrics.gram),emp=a(state.metrics.emp),prof=a(state.metrics.prof);
+  const c = document.getElementById('chatMessages');
+  const d = document.createElement('div');
+  d.style.cssText = 'animation:fadeIn .5s ease;padding:.5rem 0;';
+  d.innerHTML = `
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;max-width:580px;margin:0 auto;">
+    <div style="text-align:center;margin-bottom:1.5rem;">
+      <div style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;">Final Interview Report</div>
+      <div style="font-size:.8rem;color:var(--muted);margin-top:.25rem">IGT Solutions × Expedia International Process</div>
+    </div>
+    <div style="text-align:center;background:linear-gradient(135deg,rgba(0,194,255,.08),rgba(124,58,237,.05));border:1px solid rgba(0,194,255,.2);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;">
+      <div style="font-size:.72rem;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem">Selection Probability</div>
+      <div style="font-family:'Syne',sans-serif;font-size:3.5rem;font-weight:800;color:${verdictColor}">${pct}%</div>
+      <div style="font-size:.9rem;color:var(--muted)">${verdictText}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.5rem;">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.9rem;text-align:center;">
+        <div style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent)">${avg}</div>
+        <div style="font-size:.72rem;color:var(--muted)">Avg Score /10</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.9rem;text-align:center;">
+        <div style="font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent2)">${state.totalResponses}</div>
+        <div style="font-size:.72rem;color:var(--muted)">Questions Answered</div>
+      </div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1.5rem;">
+      <div style="font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem">Skill Breakdown</div>
+      ${[['Communication',comm,'var(--accent)'],['Confidence',conf,'var(--accent2)'],['Grammar',gram,'var(--green)'],['Empathy',emp,'var(--accent3)'],['Professionalism',prof,'var(--yellow)']].map(([n,v,clr])=>`
+      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem;">
+        <div style="width:110px;font-size:.75rem;color:var(--muted)">${n}</div>
+        <div style="flex:1;height:5px;background:var(--border);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${v!=='—'?v*10:0}%;background:${clr};border-radius:4px;"></div></div>
+        <div style="font-family:'DM Mono',monospace;font-size:.75rem;color:var(--text);width:28px;text-align:right">${v}</div>
+      </div>`).join('')}
+    </div>
+    <div style="background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(0,194,255,.04));border:1px solid rgba(124,58,237,.2);border-radius:10px;padding:.9rem;margin-bottom:1.5rem;font-size:.8rem;color:var(--muted);line-height:1.6;">
+      <div style="font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;text-transform:uppercase;color:var(--accent3);margin-bottom:.4rem">Recruiter Note</div>
+      ${pct>=75?'Strong candidate. Voice delivery and professionalism are BPO-ready. Focus on reducing filler words and maintaining consistent pace.':pct>=55?'Borderline. Communication is functional but needs polish. Practice voice answers daily — especially empathy and de-escalation.':'Not ready for international BPO yet. Grammar, confidence, and voice delivery need urgent improvement. Practice daily for 2 weeks before reapplying.'}
+    </div>
+    <div style="text-align:center;">
+      <button onclick="restartInterview()" style="background:linear-gradient(135deg,var(--accent),#0066cc);color:white;border:none;border-radius:10px;padding:.8rem 2rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;margin-right:.75rem;">Practice Again 🔄</button>
+      <button onclick="startRound(0)" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.8rem 2rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;">Restart VNA</button>
+    </div>
+  </div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function restartInterview() {
+  state.currentRound=0;state.questionIndex=0;
+  state.scores=[];state.metrics={comm:[],conf:[],gram:[],emp:[],prof:[]};
+  state.history=[];state.totalResponses=0;
+  state.voiceData={pace:'—',duration:'—',fillers:'—',words:'—',wasVoice:false};
+  document.getElementById('chatMessages').innerHTML='';
+  updateRoundUI(0);updateMetrics();
+  document.getElementById('overallScore').textContent='--';
+  document.getElementById('selectionPct').textContent='—%';
+  document.getElementById('meterBar').style.width='0%';
+  ['v-pace','v-dur','v-filler','v-words'].forEach(id=>document.getElementById(id).textContent='—');
+  startRound(0);
+}
+
+// ============================================================
+//  START
+// ============================================================
+function startInterview() {
+  document.getElementById('landing').classList.remove('active');
+  document.getElementById('interview').classList.add('active');
+  // Hide text fallback by default if mic available
+  if (!state.micEnabled) {
+    document.getElementById('textFallback').style.display='flex';
+    document.getElementById('bigMicBtn').style.display='flex';
+    document.getElementById('bigMicBtn').style.opacity='0.3';
+    document.getElementById('bigMicBtn').style.cursor='not-allowed';
+    document.getElementById('micStateLabel').textContent='MIC UNAVAILABLE';
+  }
+  startRound(0);
+  setInterval(()=>{
+    const el=document.getElementById('tipText');
+    const idx=Math.floor(Math.random()*TIPS.length);
+    el.style.opacity=0;
+    setTimeout(()=>{el.textContent=TIPS[idx];el.style.transition='opacity .4s';el.style.opacity=1;},300);
+  },10000);
+}
+
+window.addEventListener('load', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    const note = document.getElementById('micSupportNote');
+    if (note) { note.textContent='⚠️ Voice not supported. Use Chrome or Edge for full experience.'; note.style.color='var(--red)'; }
+  }
+});
+</script>
+</body>
+</html>
